@@ -1,0 +1,80 @@
+<a class="skip-link" [class.login-mode]="isLoginPage()" href="#main-content">Aller au contenu principal</a>
+<div class="app-shell" [class.collapsed]="sidebarCollapsed()" [class.login-mode]="isLoginPage()" (window:keydown)="openCommand($event)">
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="brand-block">
+      <img class="brand-mark" src="/amdecia-mark.svg" alt="" />
+      <div class="brand-copy"><strong>Amdecia</strong><span>Du synoptique à l'AMDEC</span></div>
+      <button class="collapse-button" type="button" (click)="toggleSidebar()" [attr.aria-label]="sidebarCollapsed() ? 'Déplier la navigation' : 'Replier la navigation'">{{ sidebarCollapsed() ? '›' : '‹' }}</button>
+    </div>
+    <nav class="nav">
+      @for (group of navGroups; track group.title) {
+        <section class="nav-group">
+          <h2>{{group.title}}</h2>
+          @for (item of group.items; track item.label) {
+            @if (item.future) {
+              <button class="nav-item future" type="button" title="Disponible dans une prochaine phase" disabled>
+                <span class="nav-icon" aria-hidden="true">◈</span><span class="nav-label">{{item.label}}</span><span class="phase-badge">Phase {{item.label === 'Revues et approbations' || item.label === 'Actions' ? '4' : item.label.includes('Plan') ? '2' : '3'}}</span>
+              </button>
+            } @else {
+              <a class="nav-item" [routerLink]="item.route" routerLinkActive="active" [attr.aria-label]="item.label">
+                <span class="nav-icon" aria-hidden="true">{{item.icon === 'grid' ? '▦' : item.icon === 'file' ? '▤' : item.icon === 'diagram' ? '⌘' : item.icon === 'users' ? '♙' : item.icon === 'settings' ? '⚙' : '◇'}}</span>
+                <span class="nav-label">{{item.label}}</span>
+              </a>
+            }
+          }
+        </section>
+      }
+    </nav>
+  </aside>
+
+  <header class="topbar">
+    <div class="breadcrumbs"><span>Pilotage</span><strong>/ Tableau de bord</strong></div>
+    <button class="search-trigger" type="button" (click)="commandOpen.set(true)">
+      <span aria-hidden="true">⌕</span><span>Rechercher</span><kbd>Ctrl K</kbd>
+    </button>
+    <div class="top-actions">
+      <div class="text-size-control" role="group" aria-label="Taille du texte">
+        <button type="button" class="icon-button text-size-button" aria-label="Réduire la taille du texte" title="Réduire la taille du texte" [disabled]="textSize() <= 80" (click)="decreaseTextSize()">A−</button>
+        <button type="button" class="icon-button text-size-value" [attr.aria-label]="'Réinitialiser la taille du texte à 100 % (actuellement ' + textSize() + ' %)'" title="Réinitialiser la taille du texte" (click)="resetTextSize()">{{ textSize() }}%</button>
+        <button type="button" class="icon-button text-size-button" aria-label="Agrandir la taille du texte" title="Agrandir la taille du texte" [disabled]="textSize() >= 130" (click)="increaseTextSize()">A+</button>
+      </div>
+      <button type="button" class="icon-button" (click)="toggleDensity()" [attr.aria-label]="density() === 'compact' ? 'Activer la densité confortable' : 'Activer la densité compacte'" title="Densité">{{density() === 'compact' ? '▥' : '▤'}}</button>
+      <button type="button" class="icon-button" (click)="toggleTheme()" [attr.aria-label]="dark() ? 'Activer le thème clair' : 'Activer le thème sombre'" title="Thème">{{dark() ? '☀' : '◐'}}</button>
+      <div class="user-menu">
+        <button type="button" class="user-button" aria-label="Menu utilisateur" aria-haspopup="menu" [attr.aria-expanded]="userMenuOpen()" (click)="userMenuOpen.set(!userMenuOpen())">
+          <span class="avatar">{{ (currentUser()?.displayName || 'Ayoub').slice(0, 2).toUpperCase() }}</span>
+          <span class="user-copy"><strong>{{ currentUser()?.displayName || 'Ayoub' }}</strong><small>{{ currentUser()?.roles?.[0] || 'Ingénieur méthodes' }}</small></span>
+          <span aria-hidden="true">{{ userMenuOpen() ? '⌃' : '⌄' }}</span>
+        </button>
+        @if (userMenuOpen()) {
+          <div class="user-dropdown" role="menu">
+            <div class="dropdown-profile"><strong>{{ currentUser()?.displayName || 'Ayoub' }}</strong><span>{{ currentUser()?.roles?.[0] || 'Utilisateur' }}</span></div>
+            <a role="menuitem" routerLink="/parametres" (click)="userMenuOpen.set(false)">Mon profil</a>
+            <button type="button" role="menuitem" (click)="logout()">Se déconnecter</button>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell-main">
+    <router-outlet />
+  </main>
+
+  @if (commandOpen()) {
+    <div class="palette-backdrop" role="presentation" (click)="commandOpen.set(false)">
+      <section class="command-palette" role="dialog" aria-modal="true" aria-label="Palette de commandes" (click)="$event.stopPropagation()">
+        <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Rechercher une page..." autofocus />
+        <div class="palette-results">
+          @for (group of navGroups; track group.title) {
+            @for (item of group.items; track item.label) {
+              @if (!item.future && item.label.toLowerCase().includes(search().toLowerCase())) {
+                <a [routerLink]="item.route" (click)="commandOpen.set(false)"><span>{{item.label}}</span><small>{{item.route}}</small></a>
+              }
+            }
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

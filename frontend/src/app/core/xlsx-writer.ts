@@ -1,0 +1,30 @@
+import type { SynoptiqueExport } from './xlsx-writer.types';
+
+const encoder = new TextEncoder();
+const crcTable = new Uint32Array(256).map((_, n) => { let c=n; for(let k=0;k<8;k++) c=(c&1)?0xedb88320^(c>>>1):c>>>1; return c>>>0; });
+const crc32 = (bytes: Uint8Array): number => { let c=0xffffffff; for(const b of bytes)c=crcTable[(c^b)&0xff]^(c>>>8); return (c^0xffffffff)>>>0; };
+const u16=(n:number)=>[n&255,(n>>>8)&255]; const u32=(n:number)=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+const xml=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const cell=(ref:string,value:string,style=''):string=>`<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
+
+export function writeXlsx(data: SynoptiqueExport): Uint8Array {
+  const rows:string[]=[];
+  rows.push(`<row r="1">${cell('A1',data.title,' s="1"')}${cell('E1',data.formRef)}${cell('G1',`Révision ${data.revision}`)}</row>`);
+  rows.push(`<row r="2">${cell('A2',`Article : ${data.reference} — ${data.designation}`)}</row>`);
+  rows.push(`<row r="4">${cell('A4','MATIÈRES ENTRANTES',' s="2"')}</row>`);
+  rows.push(`<row r="5">${cell('A5','Désignation')}${cell('B5','Référence')}${cell('C5','Formulaire de contrôle')}${cell('D5','Procédure NOK')}</row>`);
+  data.inputs.forEach((x,i)=>rows.push(`<row r="${i+6}">${cell(`A${i+6}`,x.label)}${cell(`B${i+6}`,x.reference)}${cell(`C${i+6}`,x.controlForm)}${cell(`D${i+6}`,x.procedure)}</row>`));
+  const base=8+data.inputs.length; rows.push(`<row r="${base}">${cell(`A${base}`,'PROCESSUS',' s="2"')}</row>`); rows.push(`<row r="${base+1}">${cell(`A${base+1}`,'N°')}${cell(`B${base+1}`,'Type')}${cell(`C${base+1}`,'Étape')}${cell(`D${base+1}`,'Code opération')}${cell(`E${base+1}`,'Couloir')}${cell(`F${base+1}`,'Phase')}</row>`);
+  data.steps.forEach((x,i)=>{const r=base+2+i;rows.push(`<row r="${r}">${cell(`A${r}`,String(i+1))}${cell(`B${r}`,x.kind)}${cell(`C${r}`,x.label)}${cell(`D${r}`,x.operationCode)}${cell(`E${r}`,x.performerTag)}${cell(`F${r}`,x.phase)}</row>`);});
+  const files:[string,string][]=[
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Synoptique" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EFEC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>'],
+    ['xl/worksheets/sheet1.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="6" width="24" customWidth="1"/><col min="7" max="7" width="22" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>`]
+  ];
+  const local:number[]=[], central:number[]=[]; let offset=0;
+  for(const [name,content] of files){const nb=encoder.encode(name), body=encoder.encode(content), crc=crc32(body);const header=[...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(body.length),...u32(body.length),...u16(nb.length),...u16(0)];local.push(...header,...nb,...body);const ch=[...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(body.length),...u32(body.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)];central.push(...ch,...nb);offset+=header.length+nb.length+body.length;}
+  const end=[...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(central.length),...u32(local.length),...u16(0)];return new Uint8Array([...local,...central,...end]);
+}

@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Amdecia backend (existing database)",
+      "request": "launch",
+      "mainClass": "com.amdecia.AmdeciaApplication",
+      "cwd": "${workspaceFolder}/backend"
+    }
+  ]
+}

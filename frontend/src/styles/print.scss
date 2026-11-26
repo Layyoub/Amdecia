@@ -1,0 +1,6 @@
+@media print{
+  .sidebar,.topbar,.page-actions,.action-bar,.toast-stack{display:none!important}
+  .shell-main{margin:0!important;padding:0!important}
+  .content{max-width:none!important;padding:0!important}
+  .page{break-inside:avoid}
+}

@@ -1,0 +1,11 @@
+CREATE TABLE article (
+  id UUID PRIMARY KEY, reference VARCHAR(120) NOT NULL, designation VARCHAR(240) NOT NULL,
+  client VARCHAR(180), created_at TIMESTAMP WITH TIME ZONE NOT NULL, updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+CREATE TABLE synoptique (
+  id UUID PRIMARY KEY, article_id UUID NOT NULL REFERENCES article(id), form_ref VARCHAR(40) NOT NULL,
+  title VARCHAR(160) NOT NULL, revision VARCHAR(12) NOT NULL, revision_date DATE,
+  layout_mode VARCHAR(12) NOT NULL CHECK(layout_mode IN ('AUTO','PINNED')),
+  status VARCHAR(20) NOT NULL CHECK(status='BROUILLON'),
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL, updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
